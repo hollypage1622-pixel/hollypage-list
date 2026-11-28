@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>営業リスト</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; background: #f4f5f3; color: #1c2430; padding-bottom: 48px; }
+  header { position: sticky; top: 0; z-index: 10; background: #f4f5f3; padding: 16px 16px 10px; border-bottom: 1px solid #e2e5e0; }
+  .list-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .list-tabs button { border: 1px solid #c9cec9; background: #fff; color: #1c2430; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .list-tabs button.active { background: #14213a; color: #fff; border-color: #14213a; }
+  .progress-label { font-size: 13px; color: #5a6572; }
+  .progress-count { font-size: 30px; font-weight: 800; color: #14213a; }
+  .progress-count small { font-size: 16px; font-weight: 700; }
+  .progress-flex { display: flex; justify-content: space-between; align-items: baseline; }
+  .progress-rest { font-size: 14px; font-weight: 700; color: #5a6572; }
+  .bar { height: 10px; background: #dde3da; border-radius: 999px; overflow: hidden; margin: 8px 0 14px; }
+  .bar > div { height: 100%; background: #1faa53; border-radius: 999px; transition: width .3s; }
+  .filters { display: flex; gap: 8px; }
+  .filters button { flex: 1; border: none; border-radius: 999px; padding: 12px 4px; font-size: 15px; font-weight: 700; cursor: pointer; background: #e6e9e4; color: #1c2430; }
+  .filters button.active { background: #14213a; color: #fff; }
+  .next-btn { display: block; width: calc(100% - 32px); margin: 14px 16px 0; border: none; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 700; background: #e3f2e6; color: #0d7a38; cursor: pointer; }
+  main { padding: 14px 16px 0; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #fff; border: 1.5px solid #dfe4dc; border-radius: 18px; padding: 16px; }
+  .card.sent { border-color: #9fd8b4; background: #fbfefb; }
+  .card-head { display: flex; align-items: center; gap: 10px; }
+  .status-dot { width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid #c3cbc0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; flex-shrink: 0; background: #fff; }
+  .card.sent .status-dot { background: #1faa53; border-color: #1faa53; }
+  .card-title { font-size: 19px; font-weight: 800; }
+  .card-title .num { color: #5a6572; font-weight: 700; margin-right: 6px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0 48px; }
+  .tag { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 8px; background: #fdf3d7; color: #8a6d1a; }
+  .tag.sent-tag { background: #e3f2e6; color: #0d7a38; }
+  .dest { margin: 8px 0 0 48px; font-size: 12.5px; color: #41618f; word-break: break-all; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .btn-grid a, .btn-grid button { display: flex; align-items: center; justify-content: center; text-decoration: none; border: none; border-radius: 12px; padding: 14px 6px; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center; }
+  .btn-primary { background: #1faa53; color: #fff; }
+  .btn-dark { background: #14213a; color: #fff; }
+  .btn-light { background: #eef1ec; color: #1c2430; }
+  .btn-wide { grid-column: 1 / -1; }
+  .body-box { display: none; margin-top: 12px; background: #f7f8f6; border: 1px solid #e2e5e0; border-radius: 12px; padding: 12px; font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
+  .body-box.open { display: block; }
+  .empty { text-align: center; color: #5a6572; padding: 32px 0; font-size: 15px; }
+  .updated { text-align: center; color: #9aa3ab; font-size: 12px; margin-top: 18px; }
+  .error { margin: 24px 16px; background: #fdecec; color: #a12b2b; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <div class="list-tabs" id="listTabs"></div>
+  <div class="progress-label">送信済み</div>
+  <div class="progress-flex">
+    <div class="progress-count"><span id="sentCount">-</span><small> /<span id="totalCount">-</span>件</small></div>
+    <div class="progress-rest">残り <span id="restCount">-</span>件</div>
+  </div>
+  <div class="bar"><div id="barFill" style="width:0%"></div></div>
+  <div class="filters">
+    <button data-filter="all" class="active">全部</button>
+    <button data-filter="unsent">未送信だけ</button>
+    <button data-filter="sent">送信済み</button>
+  </div>
+</header>
+<button class="next-btn" id="nextBtn">次の未送信へ ↓</button>
+<main id="cards"></main>
+<div class="updated" id="updatedAt"></div>
+
+<script>
+let DATA = null;
+let currentList = 0;
+let currentFilter = 'all';
+
+async function load() {
+  try {
+    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('fetch failed');
+    DATA = await res.json();
+    render();
+  } catch (e) {
+    document.getElementById('cards').innerHTML =
+      '<div class="error">リストを読み込めませんでした。電波の良いところで、ページを再読み込みしてみてください。</div>';
+  }
+}
+
+function render() {
+  const tabs = document.getElementById('listTabs');
+  tabs.innerHTML = '';
+  DATA.lists.forEach((list, i) => {
+    const b = document.createElement('button');
+    b.textContent = list.title;
+    if (i === currentList) b.classList.add('active');
+    b.onclick = () => { currentList = i; render(); window.scrollTo(0, 0); };
+    tabs.appendChild(b);
+  });
+  tabs.style.display = DATA.lists.length > 1 ? 'flex' : 'none';
+
+  const list = DATA.lists[currentList];
+  const sent = list.entries.filter(e => e.sent).length;
+  document.getElementById('sentCount').textContent = sent;
+  document.getElementById('totalCount').textContent = list.entries.length;
+  document.getElementById('restCount').textContent = list.entries.length - sent;
+  document.getElementById('barFill').style.width = (list.entries.length ? (sent / list.entries.length * 100) : 0) + '%';
+  document.getElementById('updatedAt').textContent = '台帳の更新日：' + (DATA.updated_at || '');
+
+  const main = document.getElementById('cards');
+  main.innerHTML = '';
+  const visible = list.entries.filter(e =>
+    currentFilter === 'all' ? true : currentFilter === 'sent' ? e.sent : !e.sent);
+  if (!visible.length) {
+    main.innerHTML = '<div class="empty">表示する項目がありません。</div>';
+  }
+  visible.forEach(e => main.appendChild(cardEl(e)));
+
+  const nextBtn = document.getElementById('nextBtn');
+  const next = list.entries.find(e => !e.sent);
+  if (next) {
+    nextBtn.textContent = '次の未送信へ：' + next.id + ' ' + next.name + ' ↓';
+    nextBtn.onclick = () => {
+      currentFilter = 'all';
+      document.querySelectorAll('.filters button').forEach(b =>
+        b.classList.toggle('active', b.dataset.filter === 'all'));
+      render();
+      const el = document.getElementById('card-' + next.id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    nextBtn.style.display = 'block';
+  } else {
+    nextBtn.style.display = 'none';
+  }
+}
+
+function cardEl(e) {
+  const card = document.createElement('section');
+  card.className = 'card' + (e.sent ? ' sent' : '');
+  card.id = 'card-' + e.id;
+
+  const tags = [];
+  if (e.via_hp) tags.push('<span class="tag">HP経由</span>');
+  if (e.sent) tags.push('<span class="tag sent-tag">送信済み' + (e.sent_date ? ' ・ ' + e.sent_date.replaceAll('-', '/') : '') + '</span>');
+
+  card.innerHTML =
+    '<div class="card-head">' +
+      '<div class="status-dot">' + (e.sent ? '✓' : '') + '</div>' +
+      '<div class="card-title"><span class="num">' + e.id + '</span>' + escapeHtml(e.name) + '</div>' +
+    '</div>' +
+    (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') +
+    '<div class="dest">' + escapeHtml(e.destination_url) + '</div>' +
+    '<div class="btn-grid">' +
+      '<a class="btn-primary" href="' + e.destination_url + '" target="_blank" rel="noopener">送信先を開く ↗</a>' +
+      '<button class="btn-dark copy-btn">本文をコピー</button>' +
+      '<a class="btn-light" href="' + e.demo_url + '" target="_blank" rel="noopener">デモを見る</a>' +
+      '<a class="btn-light" href="' + e.hp_url + '" target="_blank" rel="noopener">今のHPを見る</a>' +
+      '<button class="btn-light btn-wide toggle-btn">本文を確認する</button>' +
+    '</div>' +
+    '<div class="body-box"></div>';
+
+  const bodyBox = card.querySelector('.body-box');
+  bodyBox.textContent = e.body;
+  card.querySelector('.toggle-btn').onclick = (ev) => {
+    bodyBox.classList.toggle('open');
+    ev.target.textContent = bodyBox.classList.contains('open') ? '本文を閉じる' : '本文を確認する';
+  };
+  card.querySelector('.copy-btn').onclick = async (ev) => {
+    const btn = ev.target;
+    try {
+      await navigator.clipboard.writeText(e.body);
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = e.body;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    btn.textContent = 'コピーしました ✓';
+    setTimeout(() => { btn.textContent = '本文をコピー'; }, 2000);
+  };
+  return card;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+document.querySelectorAll('.filters button').forEach(b => {
+  b.onclick = () => {
+    currentFilter = b.dataset.filter;
+    document.querySelectorAll('.filters button').forEach(x =>
+      x.classList.toggle('active', x === b));
+    render();
+  };
+});
+
+load();
+</script>
+</body>
+</html>
