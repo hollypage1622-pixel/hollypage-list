@@ -48,10 +48,28 @@
   .empty { text-align: center; color: #5a6572; padding: 32px 0; font-size: 15px; }
   .updated { text-align: center; color: #9aa3ab; font-size: 12px; margin-top: 18px; }
   .error { margin: 24px 16px; background: #fdecec; color: #a12b2b; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.6; }
+  .user-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .user-current { font-size: 14px; color: #5a6572; }
+  .user-current span { font-weight: 800; color: #14213a; font-size: 15px; }
+  .user-change { border: 1px solid #c9cec9; background: #fff; color: #14213a; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .user-picker { display: none; gap: 8px; margin-bottom: 10px; }
+  .user-picker.open { display: flex; }
+  .user-picker button { flex: 1; border: 1px solid #c9cec9; background: #fff; color: #1c2430; border-radius: 12px; padding: 12px 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .user-picker button.active { background: #14213a; color: #fff; border-color: #14213a; }
+  .user-picker button small { display: block; font-size: 11.5px; font-weight: 600; color: #5a6572; margin-top: 2px; }
+  .user-picker button.active small { color: #c8d2e0; }
 </style>
 </head>
 <body>
 <header>
+  <div class="user-row">
+    <div class="user-current">利用者：<span id="userName">-</span></div>
+    <button class="user-change" id="userChangeBtn">名前を変更</button>
+  </div>
+  <div class="user-picker" id="userPicker">
+    <button data-user="shugo">下田柊我<small>運営</small></button>
+    <button data-user="kojima">小島黎紀<small>営業担当</small></button>
+  </div>
   <div class="list-tabs" id="listTabs"></div>
   <div class="progress-label">送信済み</div>
   <div class="progress-flex">
@@ -203,6 +221,28 @@ document.querySelectorAll('.filters button').forEach(b => {
     render();
   };
 });
+
+const USERS = { shugo: '下田柊我', kojima: '小島黎紀' };
+let currentUser = localStorage.getItem('liveListUser') || 'shugo';
+if (!USERS[currentUser]) currentUser = 'shugo';
+
+function renderUser() {
+  document.getElementById('userName').textContent = USERS[currentUser];
+  document.querySelectorAll('.user-picker button').forEach(b =>
+    b.classList.toggle('active', b.dataset.user === currentUser));
+}
+document.getElementById('userChangeBtn').onclick = () => {
+  document.getElementById('userPicker').classList.toggle('open');
+};
+document.querySelectorAll('.user-picker button').forEach(b => {
+  b.onclick = () => {
+    currentUser = b.dataset.user;
+    localStorage.setItem('liveListUser', currentUser);
+    renderUser();
+    document.getElementById('userPicker').classList.remove('open');
+  };
+});
+renderUser();
 
 load();
 </script>
