@@ -43,6 +43,8 @@
   .btn-wide { grid-column: 1 / -1; }
   .body-box { display: none; margin-top: 12px; background: #f7f8f6; border: 1px solid #e2e5e0; border-radius: 12px; padding: 12px; font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
   .body-box.open { display: block; }
+  .body-label { display: none; font-size: 12px; font-weight: 700; color: #5a6572; margin: 12px 0 4px; }
+  .body-label.open { display: block; }
   .empty { text-align: center; color: #5a6572; padding: 32px 0; font-size: 15px; }
   .updated { text-align: center; color: #9aa3ab; font-size: 12px; margin-top: 18px; }
   .error { margin: 24px 16px; background: #fdecec; color: #a12b2b; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.6; }
@@ -150,33 +152,42 @@ function cardEl(e) {
     '<div class="btn-grid">' +
       '<a class="btn-primary" href="' + e.destination_url + '" target="_blank" rel="noopener">送信先を開く ↗</a>' +
       '<button class="btn-dark copy-btn">本文をコピー</button>' +
+      (e.body2 ? '<button class="btn-dark copy2-btn">2通目をコピー</button>' : '') +
       '<a class="btn-light" href="' + e.demo_url + '" target="_blank" rel="noopener">デモを見る</a>' +
       '<a class="btn-light" href="' + e.hp_url + '" target="_blank" rel="noopener">今のHPを見る</a>' +
       '<button class="btn-light btn-wide toggle-btn">本文を確認する</button>' +
     '</div>' +
-    '<div class="body-box"></div>';
+    (e.body2 ? '<div class="body-label">1通目</div>' : '') +
+    '<div class="body-box"></div>' +
+    (e.body2 ? '<div class="body-label">2通目（続けて送る）</div><div class="body-box body-box2"></div>' : '');
 
   const bodyBox = card.querySelector('.body-box');
   bodyBox.textContent = e.body;
+  const bodyBox2 = card.querySelector('.body-box2');
+  if (bodyBox2) bodyBox2.textContent = e.body2;
   card.querySelector('.toggle-btn').onclick = (ev) => {
-    bodyBox.classList.toggle('open');
-    ev.target.textContent = bodyBox.classList.contains('open') ? '本文を閉じる' : '本文を確認する';
+    const boxes = card.querySelectorAll('.body-box, .body-label');
+    const willOpen = !bodyBox.classList.contains('open');
+    boxes.forEach(b => b.classList.toggle('open', willOpen));
+    ev.target.textContent = willOpen ? '本文を閉じる' : '本文を確認する';
   };
-  card.querySelector('.copy-btn').onclick = async (ev) => {
-    const btn = ev.target;
+  const copyWith = async (btn, text, label) => {
     try {
-      await navigator.clipboard.writeText(e.body);
+      await navigator.clipboard.writeText(text);
     } catch (err) {
       const ta = document.createElement('textarea');
-      ta.value = e.body;
+      ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       ta.remove();
     }
     btn.textContent = 'コピーしました ✓';
-    setTimeout(() => { btn.textContent = '本文をコピー'; }, 2000);
+    setTimeout(() => { btn.textContent = label; }, 2000);
   };
+  card.querySelector('.copy-btn').onclick = (ev) => copyWith(ev.target, e.body, '本文をコピー');
+  const copy2Btn = card.querySelector('.copy2-btn');
+  if (copy2Btn) copy2Btn.onclick = (ev) => copyWith(ev.target, e.body2, '2通目をコピー');
   return card;
 }
 
